@@ -16,7 +16,7 @@
 --card:light-dark(#fffdf6,#2a251c);--line:light-dark(#d99c00,#443b2a);--body:#1c1914;--red:#d92d16;--glow:#ffd977}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-main{max-width:560px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{max-width:560px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(110px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 button,input{font:inherit;color:inherit}
 button{min-height:48px;border:0;border-radius:12px;padding:10px 18px;font-weight:600;cursor:pointer;background:var(--card)}
 button:disabled{opacity:.5}
@@ -52,7 +52,6 @@ header button{min-height:44px;padding:8px 14px;font-size:16px}
 .yr{display:flex;align-items:center;justify-content:center;gap:10px}
 .yr button{width:48px;padding:0;background:#3c3528;color:#f8efdc;font-size:24px}
 .song{font-size:25px;line-height:1.15;font-weight:600;overflow-wrap:anywhere}
-.art{width:92px;height:92px;border-radius:10px;object-fit:cover}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
 .two button{min-height:60px;font-size:19px}
 .no{background:#f8efdc;color:#1c1914}.yes{background:#2f9e58;color:#fff;background:#1f7f45}
@@ -60,21 +59,31 @@ header button{min-height:44px;padding:8px 14px;font-size:16px}
 /* the timeline */
 .head{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 10px}
 .head span{color:var(--soft);font-size:16px;font-weight:500}
-ol{list-style:none;margin:0;padding:0}
-.card{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:14px;padding:9px 6px 9px 14px;margin:6px 0;min-height:64px}
-.card strong{font-size:29px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;width:66px;flex:none}
-.card div{flex:1;line-height:1.25;overflow-wrap:anywhere}
-.card small{display:block;font-size:15px;color:light-dark(#695a38,#c0b293)}
-.card.first{background:var(--body);color:#ffcf47;border:1px solid light-dark(#0000,#ffcf47)}
-.card.first div{color:#f8efdc}
-.card.new{outline:4px solid #1f7f45}
-.card button{background:none;min-width:44px;padding:0;font-size:22px;color:light-dark(#695a38,#c0b293)}
-.gap{width:100%;min-height:44px;background:none;border:2px dashed light-dark(#8a6500,#8b7a50);border-radius:12px;padding:6px;font-size:16px;font-weight:500}
-.gap[aria-pressed=true]{background:var(--red);border:2px solid var(--red);color:#fff;font-weight:600}
-
+/* a shelf of records: the cover is the round label in the middle */
+ol{--d:148px;list-style:none;display:flex;margin:0 -16px;padding:8px 16px 14px;overflow-x:auto;scroll-padding:16px;-webkit-overflow-scrolling:touch}
+li.rec{position:relative;flex:none;width:calc(var(--d) + 18px);padding-right:18px}
+li.rec::before,li.here::before{content:"";position:absolute;left:0;right:0;top:calc(var(--d) + 21px);height:3px;background:var(--ink)}
+li.rec:first-child::before{left:calc(var(--d)/2)}li.rec:last-child::before{right:auto;width:calc(var(--d)/2)}li.rec:only-child::before{display:none}
+.open{display:block;width:var(--d);min-height:0;background:none;padding:0;border-radius:12px;color:inherit;font-weight:400;text-align:center}
+.disc{position:relative;display:block;width:var(--d);aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1px light-dark(#0000,#5b5140),0 4px 0 #0004;
+background:conic-gradient(from 20deg,#fff0 0 8%,#fff3 13%,#fff0 18% 58%,#fff3 63%,#fff0 68%),repeating-radial-gradient(circle,#15130f 0 1.5px,#2e2a22 2px 3px)}
+.disc::after{content:"";position:absolute;inset:0;margin:auto;width:8px;height:8px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 1px #0008}
+.label{position:absolute;inset:21%;border-radius:50%;overflow:hidden;background:var(--red);box-shadow:0 0 0 2px #0d0b08;display:block}
+.label.b{background:#2f6f8f}.label.c{background:#e8dcc0}.label.d{background:#1f7f45}
+.label img{width:100%;height:100%;object-fit:cover;display:block}
+.dot{position:relative;display:block;width:15px;height:15px;border-radius:50%;background:var(--ink);margin:15px auto 5px}
+.rec strong{display:block;font-size:30px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums}
+.rec .t{display:block;font-size:16px;font-weight:600;line-height:1.2;margin-top:3px;overflow-wrap:anywhere}
+.rec small{display:block;font-size:15px;line-height:1.25;color:var(--soft)}
+.rec em{display:block;font-style:normal;font-size:14px;line-height:1.25;margin-top:4px;color:light-dark(#8a1f0d,#ffcf47)}
+.rec.new .dot{background:var(--red);transform:scale(1.35)}
+.rec.new .disc{animation:drop 1.1s cubic-bezier(.2,.8,.3,1)}
+@keyframes drop{from{transform:translateY(-26px) rotate(-300deg);opacity:0}}
+li.here{position:relative;flex:none;width:66px;padding-right:18px}
+.gap{width:48px;height:var(--d);padding:0;background:none;border:2px dashed light-dark(#7a5a00,#8b7a50);border-radius:14px;font-size:28px;font-weight:500}
+.gap[aria-pressed=true]{background:var(--red);border:2px solid var(--red);color:#fff;font-size:15px;font-weight:600;line-height:1.15}
+.stage .disc{--d:150px;--bg:#1c1914;box-shadow:0 0 0 1px #5b5140}.stage .disc:not(:has(img)){display:none}
 /* the story behind a song */
-.card .open{flex:1;background:none;text-align:left;font-size:17px;font-weight:400;color:inherit;line-height:1.25;padding:2px 0;min-height:48px;overflow-wrap:anywhere}
-.card em{display:block;font-style:normal;font-size:15px;font-weight:500;margin-top:3px;color:light-dark(#9a2411,#ffcf47)}
 .tip{font-size:16px;color:var(--soft);margin-bottom:8px}
 #story{background:var(--card);border-radius:20px;padding:18px;margin-top:16px}
 .story h3{font-size:18px;line-height:1.2;margin:18px 0 4px;color:light-dark(#9a2411,#ffcf47)}
@@ -88,7 +97,7 @@ button.vid span{position:absolute;left:12px;bottom:12px;background:var(--red);co
 .story .yt{margin:8px 0 18px}.story .yt a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
 .story .src{font-size:14px;clear:both;margin-top:14px;color:light-dark(#695a38,#c0b293)}
 .story a{color:light-dark(#9a2411,#ffcf47)}
-#dStory .head{margin:0 0 14px;gap:12px;align-items:center}#dStory button{flex:none;background:light-dark(#eee4cc,#443b2a)}
+#stDel{margin-top:16px;width:100%}#dStory .head{margin:0 0 14px;gap:12px;align-items:center}#dStory button{flex:none;background:light-dark(#eee4cc,#443b2a)}
 details{margin-top:20px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 
 dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);padding:20px;width:min(92vw,440px);max-height:88vh;overflow:auto}
@@ -117,7 +126,7 @@ dialog a{color:light-dark(#9a2411,#ffcf47)}
   </section>
   <section id="story" class="story" aria-label="About this song" hidden></section>
   <div class="head"><h2>Your timeline</h2><span id="score"></span></div>
-  <p class="tip" id="tip" hidden>Tap a song to read its story again.</p>
+  <p class="tip" id="tip" hidden>Swipe along your timeline. Tap a record for its story.</p>
   <ol id="line"></ol>
   <details id="missBox"><summary id="missSum"></summary><ol id="miss"></ol></details>
 </main>
@@ -148,7 +157,7 @@ dialog a{color:light-dark(#9a2411,#ffcf47)}
   <div class="two"><button value="no" formnovalidate>Cancel</button><button value="ok" class="go">Use song</button></div>
 </form></dialog>
 
-<dialog id="dStory" aria-labelledby="stH"><div class="head"><h2 id="stH"></h2><button id="stX">Close</button></div><div class="story" id="stBody"></div></dialog>
+<dialog id="dStory" aria-labelledby="stH"><div class="head"><h2 id="stH"></h2><button id="stX">Close</button></div><div class="story" id="stBody"></div><button id="stDel">Remove from timeline</button></dialog>
 
 <script>
 {
@@ -300,7 +309,32 @@ function showStory(el,c){
     (s||a?`<p class="src">Excerpts from Wikipedia (CC BY-SA): ${[s,a].filter(Boolean).map(link).join(', ')}</p>`:'')
   )).catch(()=>{put('<p>The story couldn\'t be loaded. Check your connection.</p><button data-retry>Try again</button>');const b=el.querySelector('[data-retry]');if(b)b.onclick=()=>{el.dataset.k='';showStory(el,c)}});
 }
-function openStory(c){$('stH').textContent=c.title;$('stBody').dataset.k='';showStory($('stBody'),c);$('dStory').showModal();$('dStory').scrollTop=0}
+/* ---------- covers: from the recognition, else Wikipedia, else the iTunes catalogue ---------- */
+const covers=readMap('-covers'),tried={};let line=Promise.resolve();
+const okCover=u=>/^https:\/\/([\w-]+\.)*(wikimedia\.org|mzstatic\.com)\//.test(u||'')?u:'';
+async function findCover(c){
+  const st=await story(c).catch(()=>null),so=st?.song;
+  if(so){
+    const lang=new URL(so.url).hostname.split('.')[0];
+    const j=await get(`https://${lang}.wikipedia.org/w/api.php?`+new URLSearchParams({action:'query',format:'json',formatversion:2,origin:'*',redirects:1,titles:so.page,prop:'pageimages',pilicense:'any',pithumbsize:300}),{},9000).catch(()=>null);
+    const t=j?.query?.pages?.[0]?.thumbnail;
+    if(t&&okCover(t.source)&&Math.abs(t.width/t.height-1)<.25)return t.source; // covers are square, portraits aren't
+  }
+  const j=await get('https://itunes.apple.com/search?'+new URLSearchParams({term:c.title+' '+leadOf(c.artist),entity:'song',limit:10,country:'at'}),{},9000).catch(()=>null);
+  const n=who(leadOf(c.artist)),hit=(j?.results||[]).find(x=>plain(x.artistName||'').includes(n)&&norm(x.trackName||'')===norm(c.title));
+  return okCover(hit?.artworkUrl100?.replace(/\/\d+x\d+/,'/300x300'));
+}
+const discs=k=>[...document.querySelectorAll('[data-cv]')].filter(e=>e.dataset.cv===k);
+function paint(k){const u=covers[k];if(u)for(const e of discs(k))if(!e.firstChild){const i=new Image();i.alt='';i.onerror=()=>i.remove();i.src=u;e.append(i)}}
+function cover(c){
+  const k=keyOf(c);
+  if(!covers[k]&&okCover(c.art)){covers[k]=c.art;store(KEY+'-covers',JSON.stringify(covers))}
+  if(covers[k])return paint(k);
+  if(tried[k])return;tried[k]=1;
+  line=line.then(async()=>{const u=await findCover(c).catch(()=>'');if(u){covers[k]=u;store(KEY+'-covers',JSON.stringify(covers));paint(k)}}); // one at a time
+}
+const disc=c=>{const k=keyOf(c);return`<span class="disc"><span class="label ${'abcd'[[...k].reduce((n,x)=>n+x.charCodeAt(0),0)%4]}" data-cv="${esc(k)}"></span></span>`};
+function openStory(c){$('stDel').hidden=!S.cards.includes(c);$('stDel').onclick=()=>{const s=JSON.stringify(S);S.cards=S.cards.filter(x=>x.id!==c.id);S.gap=null;$('dStory').close();toast('Removed from timeline',s)};$('stH').textContent=c.title;$('stBody').dataset.k='';showStory($('stBody'),c);$('dStory').showModal();$('dStory').scrollTop=0}
 
 /* ---------- recording ---------- */
 function wav(f32,rate){
@@ -390,22 +424,27 @@ function stage(){
   if(c){
     const dup=S.cards.some(k=>norm(k.title)===norm(c.title)&&norm(k.artist)===norm(c.artist));
     const note=!c.year?'No year found. Set it with the buttons.':c.alt?`Earliest release found. Another source says ${c.alt}.`:!c.checked?'Only one source had a date, so it may be a re-release.':'';
-    return`${c.art?`<img class="art" src="${esc(c.art)}" alt="" onerror="this.remove()">`:''}<div class="yr"><button data-a="less" aria-label="One year earlier">−</button><div class="year">${c.year||'????'}</div><button data-a="more" aria-label="One year later">+</button></div>
+    return`${disc(c)}<div class="yr"><button data-a="less" aria-label="One year earlier">−</button><div class="year">${c.year||'????'}</div><button data-a="more" aria-label="One year later">+</button></div>
     <div><p class="song">${esc(c.title)}</p><p>${esc(c.artist)}</p></div>
     ${note?`<p class="dim">${note}</p>`:''}${S.gap!=null&&c.year?`<p>${fits(S.gap)?'Your spot in the timeline fits.':'Your spot in the timeline doesn\'t fit.'}</p>`:''}${dup?'<p class="dim">This song is already in your timeline.</p>':''}
     <div class="two"><button class="no" data-a="wrong">I was wrong</button><button class="yes" data-a="right" ${c.year?'':'disabled'}>I was right</button></div>`;
   }
   return`<button id="rec"><b>Record</b></button>${msg?`<p class="err">${esc(msg)}</p>`:`<p class="dim">${token?'When a song comes on, tap Record and hold the phone near the radio.':'Tap Record to set up song recognition.'}</p>`}${lastClip?'<button class="link" data-a="again">Send recording again</button>':''}<button class="link" data-a="manual">Type the song in instead</button>`;
 }
-const opener=c=>`<button class="open" data-open="${c.id}">${esc(c.title)}<small>${esc(c.artist)}</small>${notes[keyOf(c)]?`<em>${esc(notes[keyOf(c)])}</em>`:''}</button>`;
+const tile=(c,x='')=>`<li class="rec ${x}" id="c${c.id}"><button class="open" data-open="${c.id}">${disc(c)}<span class="dot"></span><strong>${c.year||'?'}</strong><span class="t">${esc(c.title)}</span><small>${esc(c.artist)}</small>${notes[keyOf(c)]?`<em>${esc(notes[keyOf(c)])}</em>`:''}</button></li>`;
 function draw(){
   save();drawDial();$('stage').innerHTML=stage();
-  const pick=S.cur&&!S.shown&&phase==='idle',a=all(),gap=i=>pick?`<li><button class="gap" data-gap="${i}" aria-pressed="${S.gap===i}">${S.gap===i?'Your spot':'Place it here'}</button></li>`:'';
-  $('line').innerHTML=a.map((c,i)=>gap(i)+(c.start?`<li class="card first"><strong>${c.year}</strong><div>Starting year</div></li>`:`<li class="card ${c.id===newId?'new':''}" id="c${c.id}"><strong>${c.year}</strong>${opener(c)}<button data-del="${c.id}" aria-label="Remove ${esc(c.title)}">×</button></li>`)).join('')+gap(a.length);
+  const pick=S.cur&&!S.shown&&phase==='idle',a=all(),spot=i=>!i?`before ${a[0].year}`:i===a.length?`after ${a[i-1].year}`:`between ${a[i-1].year} and ${a[i].year}`;
+  const gap=i=>pick?`<li class="here"><button class="gap" data-gap="${i}" aria-pressed="${S.gap===i}" aria-label="Place the song ${spot(i)}">${S.gap===i?'Your spot':'+'}</button></li>`:'';
+  const L=$('line'),x=L.scrollLeft;
+  L.innerHTML=a.map((c,i)=>gap(i)+(c.start?`<li class="rec first"><div class="open"><span class="disc"><span class="label"></span></span><span class="dot"></span><strong>${c.year}</strong><span class="t">Starting year</span></div></li>`:tile(c,c.id===newId?'new':''))).join('')+gap(a.length);
+  L.scrollLeft=x;
   $('score').textContent=`${S.cards.length} right, ${S.missed.length} wrong`;
   $('missBox').hidden=!S.missed.length;$('missSum').textContent=`Songs you missed (${S.missed.length})`;
-  $('miss').innerHTML=S.missed.map(c=>`<li class="card"><strong>${c.year||'?'}</strong>${opener(c)}</li>`).join('');
+  $('miss').innerHTML=S.missed.map(c=>tile(c)).join('');
+  for(const c of[...S.cards,...S.missed,...(S.cur&&S.shown?[S.cur]:[])])cover(c);
   $('tip').hidden=!S.cards.length||pick;
+  newId=null; // the new record spins in only once
   const el=$('story'),on=!!(S.cur&&S.shown);el.hidden=!on;
   if(on)showStory(el,S.cur);else{el.dataset.k='';el.innerHTML=''} // also stops a playing video
   if(S.cur)story(S.cur).catch(()=>{}); // load early, so it's ready at the reveal
@@ -422,10 +461,10 @@ const act={
   again(){run(lastClip)}
 };
 function judge(ok){
-  const b=JSON.stringify(S),{id,title,artist,year}=S.cur;
-  (ok?S.cards:S.missed).push({id,title,artist,year});S.cur=S.gap=null;S.shown=false;newId=ok?id:null;
+  const b=JSON.stringify(S),{id,title,artist,year,art}=S.cur;
+  (ok?S.cards:S.missed).push({id,title,artist,year,art});S.cur=S.gap=null;S.shown=false;newId=ok?id:null;
   toast(ok?`Added at ${year}`:'Moved to missed songs',b);
-  if(ok)setTimeout(()=>$('c'+id)?.scrollIntoView({behavior:'smooth',block:'center'}),50);
+  if(ok)setTimeout(()=>$('c'+id)?.scrollIntoView({behavior:'smooth',block:'center',inline:'center'}),50);
 }
 $('stage').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -435,8 +474,7 @@ $('stage').onclick=e=>{
 $('line').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.open)return openStory(S.cards.find(c=>c.id==b.dataset.open));
-  if(b.dataset.gap){const g=+b.dataset.gap;S.gap=S.gap===g?null:g}
-  else{const s=JSON.stringify(S);S.cards=S.cards.filter(c=>c.id!=b.dataset.del);S.gap=null;toast('Card removed',s)}
+  const g=+b.dataset.gap;S.gap=S.gap===g?null:g;
   draw();
 };
 $('miss').onclick=e=>{const b=e.target.closest('[data-open]');if(b)openStory(S.missed.find(c=>c.id==b.dataset.open))};
