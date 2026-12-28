@@ -82,6 +82,10 @@ ol{list-style:none;margin:0;padding:0}
 .story p{margin:0 0 8px;font-size:17px;overflow-wrap:anywhere}
 .story ul{margin:0;padding-left:20px}.story li{margin-bottom:8px}
 .story .pic{float:right;width:96px;height:96px;object-fit:cover;border-radius:12px;margin:4px 0 8px 12px}
+.vid{position:relative;display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;padding:0;overflow:hidden;background:#000}
+button.vid img{width:100%;height:100%;object-fit:cover;display:block}
+button.vid span{position:absolute;left:12px;bottom:12px;background:var(--red);color:#fff;border-radius:10px;padding:8px 16px;font-size:17px}
+.story .yt{margin:8px 0 18px}.story .yt a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
 .story .src{font-size:14px;clear:both;margin-top:14px;color:light-dark(#695a38,#c0b293)}
 .story a{color:light-dark(#9a2411,#ffcf47)}
 #dStory .head{margin:0 0 14px;gap:12px;align-items:center}#dStory button{flex:none;background:light-dark(#eee4cc,#443b2a)}
@@ -172,25 +176,28 @@ async function firstYear(title,artist){
   const q=s=>'"'+s.replace(/["\\]/g,' ')+'"', t=clean(title);
   const lead=artist.split(/\s*(?:,|;|&| feat\.? | ft\.? | featuring | x | with )\s*/i)[0]||artist;
   const names=[...new Set([artist,lead])];
-  for(const [i,a] of names.entries()){
+  for(const [i,a] of [...names,...names].entries()){
     try{
       if(i)await new Promise(r=>setTimeout(r,1100));
       const j=await get('https://musicbrainz.org/ws/2/recording?fmt=json&limit=100&query='+encodeURIComponent(`recording:${q(t)} AND artist:${q(a)}`),{},9000);
       const ys=(j.recordings||[]).filter(r=>plain(r.title)===plain(t)).map(r=>yearOf(r['first-release-date'])).filter(Boolean);
       if(ys.length)return Math.min(...ys);
+      if(i>=names.length-1)return null;
     }catch{}
   }
   return null;
 }
 async function setSong(title,artist,given,art){
-  const mb=await firstYear(title,artist), ys=[given,mb].filter(Boolean);
-  S.cur={id:Date.now(),title:clean(title),artist,year:ys.length?Math.min(...ys):null,art:art||'',alt:given&&mb&&given!==mb?Math.max(given,mb):null,checked:!!mb};
+  const cap=(p,ms)=>Promise.race([p.catch(()=>null),new Promise(r=>setTimeout(r,ms,null))]);
+  const [mb,st]=await Promise.all([cap(firstYear(title,artist),9000),cap(story({title:clean(title),artist}),9000)]);
+  const found=[mb,st?.song?.year].filter(Boolean),ys=[given,...found].filter(Boolean),lo=ys.length?Math.min(...ys):null,hi=Math.max(...ys);
+  S.cur={id:Date.now(),title:clean(title),artist,year:lo,art:art||'',alt:lo&&hi!==lo?hi:null,checked:!!found.length};
   S.gap=null;S.shown=false;phase='idle';msg='';save();draw();
 }
 
 /* ---------- the story behind a song, from Wikipedia ---------- */
 const readMap=k=>{try{return JSON.parse(load(KEY+k))||{}}catch{return{}}};
-const stories=readMap('-stories'),notes=readMap('-notes'),pending={};
+const stories=readMap('-stories2'),notes=readMap('-notes'),pending={};
 const keyOf=c=>norm(c.title)+'|'+plain(c.artist);
 const bare=t=>t.replace(/\s*\([^()]*\)$/,''), who=a=>plain(a.replace(/^the /i,''));
 const leadOf=a=>a.split(/\s*(?:,|;|&|\/| feat\.? | ft\.? | featuring | x | with | und | and )\s*/i)[0]||a;
@@ -212,22 +219,26 @@ function sentences(t,lang){
   return out.filter(x=>/[.!?]["”“»]?$/.test(x));
 }
 const SKIP=/chart|certif|personnel|credits|musicians|track|reference|see also|notes|external|bibliograph|release history|format|b-side|sales|besetzung|einzelnachweis|weblink|literatur|titelliste|platzierung|verkauf|quellen|siehe auch/i;
-const ABOUT=[[/\b(lyrics?|themes?|song|track|it)\b.{0,60}\b(about|describes?|details?|tells?|deals? with|refers? to|depicts?|address(es)?|express(es)?|cent(re|er)s on|narrat\w+|explores?)\b/i,3],[/\b(handelt|geht es um|beschreibt|erzählt|thematisiert|besingt)\b/i,3],[/\babout\b/i,1],[/\b(inspired|inspiration|inspiriert|meaning|metaphor|tribute|dedicated|gewidmet)\b/i,2]];
+const ABOUT=[[/\b(it|song|track|lyrics?|which|that)(['’]s| is| are| was| were)( \w+){0,3} about\b/i,4],[/\b(lyrics?|song|track|lyrically)\b[^.]{0,40}\b(describ\w+|details?|tells?|deals? with|refers? to|depicts?|address\w*|express\w*|cent(re|er)s on|explor\w+|narrat\w+|concerns?|speaks? (of|about))\b/i,3],[/\b(handelt|geht es um|beschreibt|erzählt|thematisiert|besingt)\b/i,4],
+  [/\b(wrote|written|writing)\b[^.]{0,50}\b(about|for his|for her|after|as a (response|tribute))\b/i,3],[/\b(inspired by|inspiriert|metaphor|dedicated to|gewidmet)\b/i,2]];
+const OTHER=/version|cover|remix|parod|sampl|other|live|performance|popular culture|media|video|reception|commercial/i, OFFTOPIC=/karaoke|cover(ed)?\b|version|remix|concert|sampled|the video|music video|critic|reviewer/i;
 const DRY=/key of|tempo|beats per minute|sheet music|vinyl|\bcharts?\b|peaked|certified|debuted at|time signature|chord|Singlecharts|platziert|Tonart|streamed song/i;
 const HOOK=[[/\b(banned|ban|censored|controvers\w+|verboten|boykott\w*|Skandal)\b/i,5],[/\b(accident\w*|last-minute|by chance|mistake|minutes|dream|joke|hated|disliked|refused|rejected|lawsuit|sued|plagiari\w+|Zufall|Minuten|Traum|Plagiat)\b/i,4],
   [/\b(anthem|Hymne|Bundeshymne\w*|signature song|Guinness|Eurovision|Oscar|Academy Award|Grammy|Brit Awards?)\b/i,3],[/\b(originally|cover of|ursprünglich|Coverversion|Original)\b/i,2],[/\b(first|only|most|best-selling|erste[rsn]?|einzige[rsn]?|erfolgreichste\w*|meistverkaufte\w*)\b/i,1],
   [/\b(film|movie|soundtrack|television|TV series|theme (song|tune)|commercial|World Cup|Olympi\w+|Fernseh\w+|Werbung|Musical)\b/i,2],[/\b(real-life|true story|wife|girlfriend|mother|father|daughter|son|died|death|murder|Tochter|Mutter|Vater|Frau|Tod)\b/i,2],[/\b(sampled|parody|viral|TikTok)\b/i,2]];
 const pts=(x,rules)=>rules.reduce((n,[re,w])=>n+(re.test(x)?w:0),0)-(x.length>330?3:0)-(x.length<45?2:0);
 const best=(list,n)=>list.filter(x=>x.p>=2).sort((a,b)=>b.p-a.p||a.i-b.i).slice(0,n);
+const words=x=>new Set(x.toLowerCase().match(/[\p{L}]{4,}/gu)||[]);
+function alike(a,b){a=words(a);b=words(b);let n=0;for(const w of a)if(b.has(w))n++;return n/Math.max(1,Math.min(a.size,b.size))>=.6}
 function pickFacts(text,lang){
   const all=[];let head='',i=0;
   text.split(/^=+\s*(.*?)\s*=+\s*$/m).forEach((part,n)=>{if(n%2){head=part;return}if(SKIP.test(head))return;for(const x of sentences(part,lang))all.push({x,head,i:i++})});
   const intro=all.filter(o=>!o.head).slice(0,2);
   const rest=all.filter(o=>!intro.includes(o));
-  const about=best(rest.map(o=>({...o,p:pts(o.x,ABOUT)+(/lyric|meaning|theme|inspir|background|inhalt|text|hintergrund|entstehung/i.test(o.head)?1:0)+(o.head?0:1)-(DRY.test(o.x)?4:0)})).filter(o=>pts(o.x,ABOUT)>=2),2).sort((a,b)=>a.i-b.i);
+  const about=best(rest.map(o=>({...o,p:pts(o.x,ABOUT)+(/lyric|meaning|theme|inspir|background|inhalt|text|hintergrund|entstehung/i.test(o.head)?1:0)+(o.head?0:1)-(DRY.test(o.x)?4:0)-(OTHER.test(o.head)?3:0)-(OFFTOPIC.test(o.x)?4:0)})).filter(o=>ABOUT.some(([re])=>re.test(o.x))),2).sort((a,b)=>a.i-b.i);
   const used=new Set(about.map(o=>o.i)),hooks=[],seen={};
   for(const o of best(rest.filter(o=>!used.has(o.i)).map(o=>({...o,p:pts(o.x,HOOK)-(DRY.test(o.x)?3:0)-(/version|cover/i.test(o.head)?1:0)})),40)){
-    if((seen[o.head]||0)>=2)continue;seen[o.head]=(seen[o.head]||0)+1;hooks.push(o);if(hooks.length===3)break}
+    if((seen[o.head]||0)>=2||hooks.concat(about).some(h=>alike(h.x,o.x)))continue;seen[o.head]=(seen[o.head]||0)+1;hooks.push(o);if(hooks.length===3)break}
   return{intro:intro.map(o=>o.x),about:about.map(o=>o.x),hooks:hooks.map(o=>o.x)};
 }
 const MUSIC=/band|singer|musician|rapper|duo\b|trio\b|group|songwriter|\bDJ\b|disc jockey|producer|orchestra|composer|sänger|musiker|liedermacher|musikgruppe|komponist/i;
@@ -239,10 +250,18 @@ async function findSong(lang,c){
     return(b===t||plain(p.title)===t||(Math.min(b.length,t.length)>7&&(b.includes(t)||t.includes(b))))&&!/disambiguation|begriffsklärung|\balbum\b|musical|\bfilm\b/i.test(d)&&/song|single|\blied\b|instrumental|composition|track/i.test(d+' '+p.title.slice(bare(p.title).length)+' '+p.extract.slice(0,220));
   });
   const hit=x=>names.some(n=>n&&plain(x).includes(n));
+  const dated=p=>{
+    const d=p.description||'',lead=sentences(p.extract,lang),y=x=>yearOf((x||'').match(/\b(19|20)\d\d\b/)?.[0]);
+    if(hit(d)&&y(d))return y(d);
+    if(!hit(lead[0]||''))return null;
+    return y(lead.slice(0,4).join(' ').match(/(released|veröffentlicht|erschien\w*|aus dem Jahr)[^.]{0,60}?\b(19|20)\d\d\b/i)?.[0]);
+  };
   const sure=maybe.find(p=>hit((p.description||'')+p.extract));
+  // the info box names the official video; skip it if the article is about someone else's recording
+  const videoOf=(p,full)=>hit((p.description||'')+' '+(sentences(p.extract,lang)[0]||''))?(full.revisions?.[0]?.slots?.main?.content||'').match(/External (?:music )?video\s*\|[^]{0,80}?YouTube\s*\|\s*(?:(?:id|1)\s*=\s*)?([\w-]{11})(?![\w-])/i)?.[1]||'':'';
   for(const p of sure?[sure]:maybe.slice(0,2)){
-    const [full]=await wiki(lang,{pageids:p.pageid,prop:'extracts',exsectionformat:'wiki'});
-    if(full&&(sure||hit(full.extract)))return{url:p.fullurl,page:p.title,...pickFacts(full.extract,lang)};
+    const [full]=await wiki(lang,{pageids:p.pageid,prop:'extracts|revisions',exsectionformat:'wiki',rvprop:'content',rvslots:'main',rvsection:0});
+    if(full&&(sure||hit(full.extract)))return{url:p.fullurl,page:p.title,year:dated(p),video:videoOf(p,full),...pickFacts(full.extract,lang)};
   }
   return null;
 }
@@ -262,18 +281,21 @@ function story(c){
     let lang='en',song=await findSong('en',c);
     if(!song){song=await findSong('de',c);if(song)lang='de'}
     const artist=await findArtist(lang,c)||await findArtist(lang==='en'?'de':'en',c),st={song,artist};
-    if(song){stories[k]=st;const ks=Object.keys(stories);if(ks.length>300)delete stories[ks[0]];store(KEY+'-stories',JSON.stringify(stories))}
+    if(song){stories[k]=st;const ks=Object.keys(stories);if(ks.length>300)delete stories[ks[0]];store(KEY+'-stories2',JSON.stringify(stories))}
     return st;
   })().catch(e=>{delete pending[k];throw e});
 }
 function showStory(el,c){
   const k=keyOf(c);if(el.dataset.k===k)return;el.dataset.k=k;
   const list=a=>a.map(x=>`<li>${esc(x)}</li>`).join(''),note=`<label for="${el.id}-note">Your own memory hook</label><input id="${el.id}-note" maxlength="140" placeholder="Who or what does it remind you of?" value="${esc(notes[k]||'')}">`;
+  const video=id=>{
+    const ok=/^[\w-]{11}$/.test(id||''),url=ok?'https://www.youtube.com/watch?v='+id:'https://www.youtube.com/results?search_query='+encodeURIComponent(c.artist+' '+c.title+' official video');
+    return(ok?`<button class="vid" data-yt="${id}" aria-label="Play the music video"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt=""><span>Play video</span></button>`:'')+`<p class="yt"><a href="${url}" target="_blank" rel="noopener">${ok?'Open on YouTube':'Find the music video on YouTube'}</a></p>`};
   const link=o=>`<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.page)}</a>`;
-  const put=h=>{if(el.dataset.k!==k)return;el.innerHTML=h;const n=$(el.id+'-note');if(n)n.oninput=()=>{if(n.value.trim())notes[k]=n.value.trim();else delete notes[k];store(KEY+'-notes',JSON.stringify(notes))}};
+  const put=h=>{if(el.dataset.k!==k)return;el.innerHTML=h;const v=el.querySelector('[data-yt]');if(v)v.onclick=()=>{const f=document.createElement('iframe');f.className='vid';f.title='Music video';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.src=`https://www.youtube-nocookie.com/embed/${v.dataset.yt}?autoplay=1&playsinline=1&rel=0`;v.replaceWith(f)};const n=$(el.id+'-note');if(n)n.oninput=()=>{if(n.value.trim())notes[k]=n.value.trim();else delete notes[k];store(KEY+'-notes',JSON.stringify(notes))}};
   put('<p>Looking up the story behind this song</p>');
   story(c).then(({song:s,artist:a})=>put(
-    (s?`<h3>The song</h3><p>${esc(s.intro.join(' '))}</p>${s.about.length?`<h3>What it's about</h3><p>${esc(s.about.join(' '))}</p>`:''}${s.hooks.length?`<h3>Worth remembering</h3><ul>${list(s.hooks)}</ul>`:''}`:`<p>Wikipedia has no article on this song that I could match.</p>`)+
+    video(s?.video)+(s?`<h3>The song</h3><p>${esc(s.intro.join(' '))}</p>${s.about.length?`<h3>What it's about</h3><p>${esc(s.about.join(' '))}</p>`:''}${s.hooks.length?`<h3>Worth remembering</h3><ul>${list(s.hooks)}</ul>`:''}`:`<p>Wikipedia has no article on this song that I could match.</p>`)+
     (a?`<h3>The artist</h3>${a.pic?`<img class="pic" src="${esc(a.pic)}" alt="${esc(a.page)}" onerror="this.remove()">`:''}<p>${esc(a.text.join(' '))}</p>`:'')+note+
     (s||a?`<p class="src">Excerpts from Wikipedia (CC BY-SA): ${[s,a].filter(Boolean).map(link).join(', ')}</p>`:'')
   )).catch(()=>{put('<p>The story couldn\'t be loaded. Check your connection.</p><button data-retry>Try again</button>');const b=el.querySelector('[data-retry]');if(b)b.onclick=()=>{el.dataset.k='';showStory(el,c)}});
@@ -385,7 +407,7 @@ function draw(){
   $('miss').innerHTML=S.missed.map(c=>`<li class="card"><strong>${c.year||'?'}</strong>${opener(c)}</li>`).join('');
   $('tip').hidden=!S.cards.length||pick;
   const el=$('story'),on=!!(S.cur&&S.shown);el.hidden=!on;
-  if(on)showStory(el,S.cur);else el.dataset.k='';
+  if(on)showStory(el,S.cur);else{el.dataset.k='';el.innerHTML=''} // also stops a playing video
   if(S.cur)story(S.cur).catch(()=>{}); // load early, so it's ready at the reveal
 }
 function toast(t,before){undo=before;$('tMsg').textContent=t;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,7000)}
@@ -419,7 +441,7 @@ $('line').onclick=e=>{
 };
 $('miss').onclick=e=>{const b=e.target.closest('[data-open]');if(b)openStory(S.missed.find(c=>c.id==b.dataset.open))};
 $('stX').onclick=()=>$('dStory').close();
-$('dStory').onclose=()=>{if(phase==='idle')draw()};
+$('dStory').onclose=()=>{$('stBody').dataset.k='';$('stBody').innerHTML='';if(phase==='idle')draw()};
 $('tUndo').onclick=()=>{if(phase==='idle'&&undo){S=JSON.parse(undo);undo=null;newId=null;draw()}$('toast').hidden=true};
 $('bSet').onclick=openSet;
 $('bNew').onclick=()=>{if(phase==='idle'){$('fNew').reset();$('dNew').showModal()}};
