@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Radio timeline</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Radio timeline">
+<meta name="theme-color" content="#f7bd1e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f7bd1e'/%3E%3Ccircle cx='32' cy='32' r='19' fill='%231c1914'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23e8371f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7bd1e,#17140f);--ink:light-dark(#1c1914,#f8efdc);--soft:light-dark(#574312,#c0b293);
+--card:light-dark(#fffdf6,#2a251c);--line:light-dark(#d99c00,#443b2a);--body:#1c1914;--red:#d92d16;--glow:#ffd977}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:12px;padding:10px 18px;font-weight:600;cursor:pointer;background:var(--card)}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+[hidden]{display:none!important}
+h1{font-size:25px;line-height:1.1;margin:0;font-weight:700}
+h2{font-size:22px;line-height:1.15;margin:0;font-weight:700}
+p{margin:0}
+header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+header h1{flex:1}
+header button{min-height:44px;padding:8px 14px;font-size:16px}
+
+/* the radio */
+.radio{background:var(--body);color:#f8efdc;border-radius:28px;padding:14px;box-shadow:0 5px 0 #0006;border:1px solid light-dark(#0000,#51462f)}
+.dial{position:relative;height:74px;border-radius:16px;background:linear-gradient(#ffe39a,#ffc845);color:#3b2a05;overflow:hidden}
+.dial i{position:absolute;bottom:0;width:1px;background:#3b2a05;height:11px}
+.dial i.ten{height:20px;width:2px}
+.dial span{position:absolute;bottom:21px;transform:translateX(-50%);font-size:13px;font-weight:600}
+.dial b{position:absolute;top:9px;width:11px;height:11px;border-radius:50%;background:#3b2a05;transform:translateX(-50%)}
+.needle{position:absolute;top:0;bottom:0;width:3px;background:var(--red);left:50%;transition:left .5s;transform:translateX(-50%)}
+.hunting .needle{animation:hunt 1.6s ease-in-out infinite alternate}
+@keyframes hunt{from{left:6%}to{left:94%}}
+.stage{min-height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:16px 4px 6px}
+#rec{position:relative;width:min(58vw,218px);aspect-ratio:1;border-radius:50%;padding:0;background:radial-gradient(circle,#0000 0 33%,#1c1914 33.5% 35%,#0000 35.5%),radial-gradient(circle at 50% 50%,#0d0b08 1.7px,#0000 2.1px) 0 0/9px 9px,#5b5140;border:7px solid #3c3528}
+#rec::after{content:"";position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(var(--red) calc(var(--p,0)*1%),#0000 0);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,#0000 calc(100% - 7px),#000 calc(100% - 6px))}
+#rec b{position:absolute;inset:17%;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:23px;line-height:1.1;font-weight:700;transform:scale(calc(1 + var(--lvl,0)*.2))}
+#rec:active b{background:#b72410}
+.dim{color:#cbbd9e;font-size:16px;max-width:36ch}
+.err{color:#ffb7a6}
+.link{background:none;color:#ffd977;text-decoration:underline;text-underline-offset:3px;font-weight:500;padding:8px 12px;font-size:16px}
+.main{background:#ffcf47;color:#1c1914;width:100%;font-size:19px;min-height:56px}
+.year{font-size:84px;line-height:.95;font-weight:700;color:#ffcf47;font-variant-numeric:tabular-nums}
+.yr{display:flex;align-items:center;justify-content:center;gap:10px}
+.yr button{width:48px;padding:0;background:#3c3528;color:#f8efdc;font-size:24px}
+.song{font-size:25px;line-height:1.15;font-weight:600;overflow-wrap:anywhere}
+.art{width:92px;height:92px;border-radius:10px;object-fit:cover}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.two button{min-height:60px;font-size:19px}
+.no{background:#f8efdc;color:#1c1914}.yes{background:#2f9e58;color:#fff;background:#1f7f45}
+
+/* the timeline */
+.head{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 10px}
+.head span{color:var(--soft);font-size:16px;font-weight:500}
+ol{list-style:none;margin:0;padding:0}
+.card{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:14px;padding:9px 6px 9px 14px;margin:6px 0;min-height:64px}
+.card strong{font-size:29px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;width:66px;flex:none}
+.card div{flex:1;line-height:1.25;overflow-wrap:anywhere}
+.card small{display:block;font-size:15px;color:light-dark(#695a38,#c0b293)}
+.card.first{background:var(--body);color:#ffcf47;border:1px solid light-dark(#0000,#ffcf47)}
+.card.first div{color:#f8efdc}
+.card.new{outline:4px solid #1f7f45}
+.card button{background:none;min-width:44px;padding:0;font-size:22px;color:light-dark(#695a38,#c0b293)}
+.gap{width:100%;min-height:44px;background:none;border:2px dashed light-dark(#8a6500,#8b7a50);border-radius:12px;padding:6px;font-size:16px;font-weight:500}
+.gap[aria-pressed=true]{background:var(--red);border:2px solid var(--red);color:#fff;font-weight:600}
+details{margin-top:20px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+
+dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);padding:20px;width:min(92vw,440px);max-height:88vh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog p{margin:8px 0 14px;font-size:16px}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:16px}
+input{width:100%;min-height:48px;border-radius:10px;border:2px solid light-dark(#b9ab86,#695c42);background:light-dark(#fff,#17140f);padding:8px 12px}
+dialog .two{margin-top:18px}dialog .two button{min-height:50px;font-size:17px;background:light-dark(#eee4cc,#443b2a)}
+dialog .two .go{background:var(--red);color:#fff}
+dialog a{color:light-dark(#9a2411,#ffcf47)}
+#toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#1c1914;color:#f8efdc;border:1px solid #6b5d42;border-radius:14px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:8px;width:max-content;max-width:92vw;min-height:50px}
+#toast button{background:none;color:#ffd977;min-height:44px;padding:6px 12px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Radio timeline</h1>
+    <button id="bNew">New game</button>
+    <button id="bSet">Settings</button>
+  </header>
+  <section class="radio" id="radio" aria-label="Radio">
+    <div class="dial" id="dial" aria-hidden="true"></div>
+    <div class="stage" id="stage" aria-live="polite"></div>
+  </section>
+  <div class="head"><h2>Your timeline</h2><span id="score"></span></div>
+  <ol id="line"></ol>
+  <details id="missBox"><summary id="missSum"></summary><ol id="miss"></ol></details>
+</main>
+<div id="toast" role="status" hidden><span id="tMsg"></span><button id="tUndo">Undo</button></div>
+
+<dialog id="dSet"><form method="dialog" id="fSet">
+  <h2>Settings</h2>
+  <label for="token">AudD token</label>
+  <input id="token" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <p>The app needs this to recognize songs. Get one at <a href="https://dashboard.audd.io" target="_blank" rel="noopener">dashboard.audd.io</a>. To try it first without an account, type <b>test</b>, which allows up to 10 requests a day. The token is saved only in this browser.</p>
+  <div class="two"><button value="no" formnovalidate>Cancel</button><button value="ok" class="go">Save</button></div>
+</form></dialog>
+
+<dialog id="dNew"><form method="dialog" id="fNew">
+  <h2>Start a new game?</h2>
+  <p>This clears the current timeline.</p>
+  <label for="sYear">Starting year (leave empty for a random one)</label>
+  <input id="sYear" type="number" inputmode="numeric" min="1900" max="2100">
+  <div class="two"><button value="no" formnovalidate>Cancel</button><button value="ok" class="go">Start</button></div>
+</form></dialog>
+
+<dialog id="dMan"><form method="dialog" id="fMan">
+  <h2>Type in the song</h2>
+  <p>For songs the app misses. If you're the one guessing, let someone else type.</p>
+  <label for="mT">Title</label><input id="mT" required autocomplete="off">
+  <label for="mA">Artist</label><input id="mA" required autocomplete="off">
+  <label for="mY">Year (leave empty to look it up)</label><input id="mY" type="number" inputmode="numeric" min="1900" max="2100">
+  <div class="two"><button value="no" formnovalidate>Cancel</button><button value="ok" class="go">Use song</button></div>
+</form></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i), KEY='radio-timeline-v1', NOW=new Date().getFullYear(), SECS=10;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const randomYear=()=>1955+Math.floor(Math.random()*(NOW-5-1955+1));
+const fresh=y=>({start:y||randomYear(),cards:[],missed:[],cur:null,gap:null,shown:false});
+const load=k=>{try{return localStorage.getItem(k)}catch{return null}};
+const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+let S; try{S=JSON.parse(load(KEY))}catch{} if(!S?.start)S=fresh();
+let token=load(KEY+'-token')||'', phase='idle', msg='', lastClip=null, undo=null, newId=null, stopRec=null, tT;
+const save=()=>store(KEY,JSON.stringify(S));
+
+/* ---------- year lookup: radio songs often match a remaster, so take the earliest known date ---------- */
+const yearOf=d=>{const y=parseInt(String(d||'').slice(0,4));return y>=1900&&y<=NOW+1?y:null};
+const clean=t=>t.replace(/\s*[\(\[][^\)\]]*(remaster|version|edit|mix|live|feat\.?|ft\.?|with |mono|stereo|deluxe|from )[^\)\]]*[\)\]]/gi,'')
+  .replace(/\s+[-–]\s+.*(remaster|version|edit|mix|live|mono|stereo|from ).*$/i,'').trim()||t;
+const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'and').replace(/[^\p{L}\p{N}]/gu,'');
+const norm=s=>plain(clean(s));
+async function get(url,opt,ms=20000){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{...opt,signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}
+}
+async function firstYear(title,artist){
+  const q=s=>'"'+s.replace(/["\\]/g,' ')+'"', t=clean(title);
+  const lead=artist.split(/\s*(?:,|;|&| feat\.? | ft\.? | featuring | x | with )\s*/i)[0]||artist;
+  const names=[...new Set([artist,lead])];
+  for(const [i,a] of names.entries()){
+    try{
+      if(i)await new Promise(r=>setTimeout(r,1100));
+      const j=await get('https://musicbrainz.org/ws/2/recording?fmt=json&limit=100&query='+encodeURIComponent(`recording:${q(t)} AND artist:${q(a)}`),{},9000);
+      const ys=(j.recordings||[]).filter(r=>plain(r.title)===plain(t)).map(r=>yearOf(r['first-release-date'])).filter(Boolean);
+      if(ys.length)return Math.min(...ys);
+    }catch{}
+  }
+  return null;
+}
+async function setSong(title,artist,given,art){
+  const mb=await firstYear(title,artist), ys=[given,mb].filter(Boolean);
+  S.cur={id:Date.now(),title:clean(title),artist,year:ys.length?Math.min(...ys):null,art:art||'',alt:given&&mb&&given!==mb?Math.max(given,mb):null,checked:!!mb};
+  S.gap=null;S.shown=false;phase='idle';msg='';save();draw();
+}
+
+/* ---------- recording ---------- */
+function wav(f32,rate){
+  const n=f32.length,v=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,f32[i]))*32767,true);
+  return new Blob([v],{type:'audio/wav'});
+}
+async function record(){
+  let stream,ctx,raf;
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('This page can\'t use the microphone here. Open it from an https:// address in Safari or Chrome.');
+  try{
+    // Voice clean-up filters damage music, so switch them off
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  }catch(e){throw Error(e.name==='NotAllowedError'?'The microphone is blocked. Allow it for this site in your browser settings, then try again.':'No microphone was found.')}
+  try{
+    ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
+    const an=ctx.createAnalyser(),buf=new Uint8Array(an.fftSize=1024);ctx.createMediaStreamSource(stream).connect(an);
+    const mr=new MediaRecorder(stream),parts=[];mr.ondataavailable=e=>e.data.size&&parts.push(e.data);
+    const done=new Promise((ok,no)=>{mr.onstop=ok;mr.onerror=()=>no(Error('Recording stopped unexpectedly. Try again.'))});
+    phase='rec';msg='';draw();mr.start();
+    const t0=performance.now();let cancelled=false;
+    stopRec=()=>{cancelled=true;if(mr.state!=='inactive')mr.stop()};
+    const timer=setTimeout(()=>mr.state!=='inactive'&&mr.stop(),SECS*1000);
+    const tick=()=>{
+      an.getByteTimeDomainData(buf);let m=0;for(const x of buf)m=Math.max(m,Math.abs(x-128)/128);
+      const b=$('rec'),t=(performance.now()-t0)/1000;
+      if(b){b.style.setProperty('--lvl',Math.min(1,m*2).toFixed(2));b.style.setProperty('--p',Math.min(100,t/SECS*100).toFixed(1));const s=$('secs');if(s)s.textContent=Math.max(0,Math.ceil(SECS-t))}
+      raf=requestAnimationFrame(tick)};tick();
+    try{await done}finally{clearTimeout(timer)}
+    if(cancelled)return null;
+    const blob=new Blob(parts,{type:mr.mimeType});
+    // Convert to plain WAV: iPhones and Android phones record in different formats
+    try{
+      const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext, a=await new OC(1,1,22050).decodeAudioData(await blob.arrayBuffer());
+      const d=a.getChannelData(0).slice();let pk=0;for(const x of d)pk=Math.max(pk,Math.abs(x));
+      if(pk<.004)throw Object.assign(Error('That was almost silent. Hold the phone closer to the radio and try again.'),{quiet:1});
+      const g=Math.min(20,.9/pk);for(let i=0;i<d.length;i++)d[i]*=g;
+      return wav(d,a.sampleRate);
+    }catch(e){if(e.quiet)throw e;return blob}
+  }finally{cancelAnimationFrame(raf);stopRec=null;stream.getTracks().forEach(t=>t.stop());ctx?.close().catch(()=>{})}
+}
+async function identify(clip){
+  phase='find';msg='';draw();
+  const f=new FormData();f.append('api_token',token);f.append('return','apple_music');f.append('market','at');
+  f.append('file',clip,clip.type.includes('wav')?'clip.wav':'clip');
+  let j;try{j=await get('https://api.audd.io/',{method:'POST',body:f},30000)}
+  catch{throw Object.assign(Error('Couldn\'t reach the recognition service. Your recording is kept, so you can send it again.'),{keep:1})}
+  if(j.status==='error'){
+    const c=j.error?.error_code;
+    throw Error(c===900?'AudD rejected the token. Check it in Settings.':c===901?'The AudD request limit is used up. Check your account, or type the song in.':c===300||c===500?'The recording couldn\'t be read. Try again with the radio louder.':'AudD reported: '+(j.error?.error_message||'unknown error'));
+  }
+  const r=Array.isArray(j.result)?j.result[0]:j.result;
+  if(!r)throw Error('No match. Try again during the chorus, without the presenter talking.');
+  const am=r.apple_music||{}, ys=[yearOf(r.release_date),yearOf(am.releaseDate)].filter(Boolean);
+  const art=(am.artwork?.url||'').replace(/\{w\}|\{h\}/g,'240');
+  await setSong(r.title,r.artist,ys.length?Math.min(...ys):null,/^https:/.test(art)?art:'');
+}
+async function run(clip){
+  if(phase!=='idle')return;
+  if(!token){openSet();return}
+  phase='ask';msg='';if(!clip)draw();
+  try{
+    if(!clip){lastClip=null;clip=await record()}
+    if(clip){lastClip=clip;await identify(clip);lastClip=null}else{phase='idle';draw()}
+  }catch(e){if(!e.keep)lastClip=null;phase='idle';msg=e.message;draw()}
+}
+
+/* ---------- drawing ---------- */
+const all=()=>[{start:1,year:S.start,id:0},...S.cards].sort((a,b)=>a.year-b.year||a.id-b.id);
+const fits=g=>{const a=all(),y=S.cur.year;return(!a[g-1]||a[g-1].year<=y)&&(!a[g]||y<=a[g].year)};
+function drawDial(){
+  const ys=all().map(c=>c.year),lo=Math.min(1950,...ys)-4,hi=NOW+4,x=y=>((y-lo)/(hi-lo)*100).toFixed(2);let h='';
+  for(let y=Math.ceil(lo/2)*2;y<=NOW;y+=2)h+=`<i class="${y%10?'':'ten'}" style="left:${x(y)}%"></i>`;
+  for(let y=Math.ceil(lo/10)*10;y<=NOW;y+=(hi-lo>100?20:10))h+=`<span style="left:${x(y)}%">${y}</span>`;
+  const at=S.shown&&S.cur?.year?S.cur.year:S.cards.at(-1)?.year||S.start;
+  $('dial').innerHTML=h+ys.map(y=>`<b style="left:${x(y)}%"></b>`).join('')+`<div class="needle" style="left:${x(at)}%"></div>`;
+  $('radio').classList.toggle('hunting',phase==='rec'||phase==='find');
+}
+function stage(){
+  const c=S.cur;
+  if(phase==='ask')return`<p class="song">Waiting for the microphone</p><p class="dim">Tap Allow if your phone asks.</p>`;
+  if(phase==='rec')return`<button id="rec" aria-label="Cancel recording"><b><span id="secs">${SECS}</span></b></button><p class="dim">Listening. Tap to cancel.</p>`;
+  if(phase==='find')return`<p class="song">Finding the song</p><p class="dim">Say your guess out loud: title, artist and year.</p>`;
+  if(c&&!S.shown)return`<p class="song">Got it. What's your guess?</p><p class="dim">Name the title, artist and year. ${S.gap==null?'You can also tap a spot in your timeline below.':'Your spot is marked below.'}</p><button class="main" data-a="reveal">Show the answer</button><button class="link" data-a="drop">Skip this song</button>`;
+  if(c){
+    const dup=S.cards.some(k=>norm(k.title)===norm(c.title)&&norm(k.artist)===norm(c.artist));
+    const note=!c.year?'No year found. Set it with the buttons.':c.alt?`Earliest release found. Another source says ${c.alt}.`:!c.checked?'Only one source had a date, so it may be a re-release.':'';
+    return`${c.art?`<img class="art" src="${esc(c.art)}" alt="" onerror="this.remove()">`:''}<div class="yr"><button data-a="less" aria-label="One year earlier">−</button><div class="year">${c.year||'????'}</div><button data-a="more" aria-label="One year later">+</button></div>
+    <div><p class="song">${esc(c.title)}</p><p>${esc(c.artist)}</p></div>
+    ${note?`<p class="dim">${note}</p>`:''}${S.gap!=null&&c.year?`<p>${fits(S.gap)?'Your spot in the timeline fits.':'Your spot in the timeline doesn\'t fit.'}</p>`:''}${dup?'<p class="dim">This song is already in your timeline.</p>':''}
+    <div class="two"><button class="no" data-a="wrong">I was wrong</button><button class="yes" data-a="right" ${c.year?'':'disabled'}>I was right</button></div>`;
+  }
+  return`<button id="rec"><b>Record</b></button>${msg?`<p class="err">${esc(msg)}</p>`:`<p class="dim">${token?'When a song comes on, tap Record and hold the phone near the radio.':'Tap Record to set up song recognition.'}</p>`}${lastClip?'<button class="link" data-a="again">Send recording again</button>':''}<button class="link" data-a="manual">Type the song in instead</button>`;
+}
+function draw(){
+  save();drawDial();$('stage').innerHTML=stage();
+  const pick=S.cur&&!S.shown&&phase==='idle',a=all(),gap=i=>pick?`<li><button class="gap" data-gap="${i}" aria-pressed="${S.gap===i}">${S.gap===i?'Your spot':'Place it here'}</button></li>`:'';
+  $('line').innerHTML=a.map((c,i)=>gap(i)+(c.start?`<li class="card first"><strong>${c.year}</strong><div>Starting year</div></li>`:`<li class="card ${c.id===newId?'new':''}" id="c${c.id}"><strong>${c.year}</strong><div>${esc(c.title)}<small>${esc(c.artist)}</small></div><button data-del="${c.id}" aria-label="Remove ${esc(c.title)}">×</button></li>`)).join('')+gap(a.length);
+  $('score').textContent=`${S.cards.length} right, ${S.missed.length} wrong`;
+  $('missBox').hidden=!S.missed.length;$('missSum').textContent=`Songs you missed (${S.missed.length})`;
+  $('miss').innerHTML=S.missed.map(c=>`<li class="card"><strong>${c.year||'?'}</strong><div>${esc(c.title)}<small>${esc(c.artist)}</small></div></li>`).join('');
+}
+function toast(t,before){undo=before;$('tMsg').textContent=t;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,7000)}
+function openSet(){$('token').value=token;$('dSet').showModal()}
+const act={
+  reveal(){S.shown=true},
+  drop(){const b=JSON.stringify(S);S.cur=S.gap=null;toast('Song skipped',b)},
+  less(){S.cur.year=(S.cur.year||1986)-1;S.cur.alt=null;S.cur.checked=true},
+  more(){S.cur.year=Math.min(NOW+1,(S.cur.year||1984)+1);S.cur.alt=null;S.cur.checked=true},
+  right(){judge(true)},wrong(){judge(false)},
+  manual(){$('fMan').reset();$('dMan').showModal()},
+  again(){run(lastClip)}
+};
+function judge(ok){
+  const b=JSON.stringify(S),{id,title,artist,year}=S.cur;
+  (ok?S.cards:S.missed).push({id,title,artist,year});S.cur=S.gap=null;S.shown=false;newId=ok?id:null;
+  toast(ok?`Added at ${year}`:'Moved to missed songs',b);
+  if(ok)setTimeout(()=>$('c'+id)?.scrollIntoView({behavior:'smooth',block:'center'}),50);
+}
+$('stage').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='rec')return stopRec?stopRec():run();
+  if(b.dataset.a){act[b.dataset.a]();if(phase==='idle')draw()}
+};
+$('line').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.gap){const g=+b.dataset.gap;S.gap=S.gap===g?null:g}
+  else{const s=JSON.stringify(S);S.cards=S.cards.filter(c=>c.id!=b.dataset.del);S.gap=null;toast('Card removed',s)}
+  draw();
+};
+$('tUndo').onclick=()=>{if(phase==='idle'&&undo){S=JSON.parse(undo);undo=null;newId=null;draw()}$('toast').hidden=true};
+$('bSet').onclick=openSet;
+$('bNew').onclick=()=>{if(phase==='idle'){$('fNew').reset();$('dNew').showModal()}};
+$('fSet').onsubmit=e=>{if(e.submitter?.value==='no')return;token=$('token').value.trim();store(KEY+'-token',token);msg='';if(phase==='idle')draw()};
+$('fNew').onsubmit=e=>{if(e.submitter?.value==='no')return;const b=JSON.stringify(S);S=fresh(+$('sYear').value||0);msg='';newId=lastClip=null;draw();toast('New game started',b)};
+$('fMan').onsubmit=async e=>{if(e.submitter?.value==='no'||phase!=='idle')return;phase='find';lastClip=null;const y=+$('mY').value||null,t=$('mT').value.trim(),a=$('mA').value.trim();draw();
+  if(y){S.cur={id:Date.now(),title:t,artist:a,year:y,art:'',alt:null,checked:true};S.gap=null;S.shown=false;phase='idle';msg='';draw()}else await setSong(t,a,null,'')};
+// Enter in a form should confirm, not press Cancel (the first button)
+for(const f of document.forms)f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();f.requestSubmit(f.querySelector('.go'))}});
+draw();
+}
+</script>
+</body>
+</html>
