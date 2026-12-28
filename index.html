@@ -71,6 +71,20 @@ ol{list-style:none;margin:0;padding:0}
 .card button{background:none;min-width:44px;padding:0;font-size:22px;color:light-dark(#695a38,#c0b293)}
 .gap{width:100%;min-height:44px;background:none;border:2px dashed light-dark(#8a6500,#8b7a50);border-radius:12px;padding:6px;font-size:16px;font-weight:500}
 .gap[aria-pressed=true]{background:var(--red);border:2px solid var(--red);color:#fff;font-weight:600}
+
+/* the story behind a song */
+.card .open{flex:1;background:none;text-align:left;font-size:17px;font-weight:400;color:inherit;line-height:1.25;padding:2px 0;min-height:48px;overflow-wrap:anywhere}
+.card em{display:block;font-style:normal;font-size:15px;font-weight:500;margin-top:3px;color:light-dark(#9a2411,#ffcf47)}
+.tip{font-size:16px;color:var(--soft);margin-bottom:8px}
+#story{background:var(--card);border-radius:20px;padding:18px;margin-top:16px}
+.story h3{font-size:18px;line-height:1.2;margin:18px 0 4px;color:light-dark(#9a2411,#ffcf47)}
+.story h3:first-child{margin-top:0}
+.story p{margin:0 0 8px;font-size:17px;overflow-wrap:anywhere}
+.story ul{margin:0;padding-left:20px}.story li{margin-bottom:8px}
+.story .pic{float:right;width:96px;height:96px;object-fit:cover;border-radius:12px;margin:4px 0 8px 12px}
+.story .src{font-size:14px;clear:both;margin-top:14px;color:light-dark(#695a38,#c0b293)}
+.story a{color:light-dark(#9a2411,#ffcf47)}
+#dStory .head{margin:0 0 14px;gap:12px;align-items:center}#dStory button{flex:none;background:light-dark(#eee4cc,#443b2a)}
 details{margin-top:20px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 
 dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);padding:20px;width:min(92vw,440px);max-height:88vh;overflow:auto}
@@ -97,7 +111,9 @@ dialog a{color:light-dark(#9a2411,#ffcf47)}
     <div class="dial" id="dial" aria-hidden="true"></div>
     <div class="stage" id="stage" aria-live="polite"></div>
   </section>
+  <section id="story" class="story" aria-label="About this song" hidden></section>
   <div class="head"><h2>Your timeline</h2><span id="score"></span></div>
+  <p class="tip" id="tip" hidden>Tap a song to read its story again.</p>
   <ol id="line"></ol>
   <details id="missBox"><summary id="missSum"></summary><ol id="miss"></ol></details>
 </main>
@@ -127,6 +143,8 @@ dialog a{color:light-dark(#9a2411,#ffcf47)}
   <label for="mY">Year (leave empty to look it up)</label><input id="mY" type="number" inputmode="numeric" min="1900" max="2100">
   <div class="two"><button value="no" formnovalidate>Cancel</button><button value="ok" class="go">Use song</button></div>
 </form></dialog>
+
+<dialog id="dStory" aria-labelledby="stH"><div class="head"><h2 id="stH"></h2><button id="stX">Close</button></div><div class="story" id="stBody"></div></dialog>
 
 <script>
 {
@@ -169,6 +187,98 @@ async function setSong(title,artist,given,art){
   S.cur={id:Date.now(),title:clean(title),artist,year:ys.length?Math.min(...ys):null,art:art||'',alt:given&&mb&&given!==mb?Math.max(given,mb):null,checked:!!mb};
   S.gap=null;S.shown=false;phase='idle';msg='';save();draw();
 }
+
+/* ---------- the story behind a song, from Wikipedia ---------- */
+const readMap=k=>{try{return JSON.parse(load(KEY+k))||{}}catch{return{}}};
+const stories=readMap('-stories'),notes=readMap('-notes'),pending={};
+const keyOf=c=>norm(c.title)+'|'+plain(c.artist);
+const bare=t=>t.replace(/\s*\([^()]*\)$/,''), who=a=>plain(a.replace(/^the /i,''));
+const leadOf=a=>a.split(/\s*(?:,|;|&|\/| feat\.? | ft\.? | featuring | x | with | und | and )\s*/i)[0]||a;
+async function wiki(lang,q){
+  const j=await get(`https://${lang}.wikipedia.org/w/api.php?`+new URLSearchParams({action:'query',format:'json',formatversion:2,origin:'*',redirects:1,explaintext:1,inprop:'url',...q}),{},12000);
+  return (j.query?.pages||[]).filter(p=>!p.missing&&p.extract).sort((a,b)=>(a.index||0)-(b.index||0));
+}
+function sentences(t,lang){
+  const out=[];
+  for(const line of t.split('\n')){
+    let hold='';
+    for(const x of line.replace(/([.!?]["”“»]?)\s+(?=["“„«]?[\p{Lu}\d])/gu,'$1\u0001').split('\u0001')){
+      hold+=(hold?' ':'')+x.trim();
+      if(/(^|[\s("])(No|Nr|St|Dr|Mr|Mrs|Ms|Jr|Sr|vs|feat|ft|ca|bzw|[\p{Lu}]|(\p{Lu}\.)+\p{Lu})\.$/u.test(hold)||(lang==='de'&&/\b\d{1,2}\.$/.test(hold)))continue;
+      if(hold)out.push(hold);hold='';
+    }
+    if(hold)out.push(hold);
+  }
+  return out.filter(x=>/[.!?]["”“»]?$/.test(x));
+}
+const SKIP=/chart|certif|personnel|credits|musicians|track|reference|see also|notes|external|bibliograph|release history|format|b-side|sales|besetzung|einzelnachweis|weblink|literatur|titelliste|platzierung|verkauf|quellen|siehe auch/i;
+const ABOUT=[[/\b(lyrics?|themes?|song|track|it)\b.{0,60}\b(about|describes?|details?|tells?|deals? with|refers? to|depicts?|address(es)?|express(es)?|cent(re|er)s on|narrat\w+|explores?)\b/i,3],[/\b(handelt|geht es um|beschreibt|erzählt|thematisiert|besingt)\b/i,3],[/\babout\b/i,1],[/\b(inspired|inspiration|inspiriert|meaning|metaphor|tribute|dedicated|gewidmet)\b/i,2]];
+const DRY=/key of|tempo|beats per minute|sheet music|vinyl|\bcharts?\b|peaked|certified|debuted at|time signature|chord|Singlecharts|platziert|Tonart|streamed song/i;
+const HOOK=[[/\b(banned|ban|censored|controvers\w+|verboten|boykott\w*|Skandal)\b/i,5],[/\b(accident\w*|last-minute|by chance|mistake|minutes|dream|joke|hated|disliked|refused|rejected|lawsuit|sued|plagiari\w+|Zufall|Minuten|Traum|Plagiat)\b/i,4],
+  [/\b(anthem|Hymne|Bundeshymne\w*|signature song|Guinness|Eurovision|Oscar|Academy Award|Grammy|Brit Awards?)\b/i,3],[/\b(originally|cover of|ursprünglich|Coverversion|Original)\b/i,2],[/\b(first|only|most|best-selling|erste[rsn]?|einzige[rsn]?|erfolgreichste\w*|meistverkaufte\w*)\b/i,1],
+  [/\b(film|movie|soundtrack|television|TV series|theme (song|tune)|commercial|World Cup|Olympi\w+|Fernseh\w+|Werbung|Musical)\b/i,2],[/\b(real-life|true story|wife|girlfriend|mother|father|daughter|son|died|death|murder|Tochter|Mutter|Vater|Frau|Tod)\b/i,2],[/\b(sampled|parody|viral|TikTok)\b/i,2]];
+const pts=(x,rules)=>rules.reduce((n,[re,w])=>n+(re.test(x)?w:0),0)-(x.length>330?3:0)-(x.length<45?2:0);
+const best=(list,n)=>list.filter(x=>x.p>=2).sort((a,b)=>b.p-a.p||a.i-b.i).slice(0,n);
+function pickFacts(text,lang){
+  const all=[];let head='',i=0;
+  text.split(/^=+\s*(.*?)\s*=+\s*$/m).forEach((part,n)=>{if(n%2){head=part;return}if(SKIP.test(head))return;for(const x of sentences(part,lang))all.push({x,head,i:i++})});
+  const intro=all.filter(o=>!o.head).slice(0,2);
+  const rest=all.filter(o=>!intro.includes(o));
+  const about=best(rest.map(o=>({...o,p:pts(o.x,ABOUT)+(/lyric|meaning|theme|inspir|background|inhalt|text|hintergrund|entstehung/i.test(o.head)?1:0)+(o.head?0:1)-(DRY.test(o.x)?4:0)})).filter(o=>pts(o.x,ABOUT)>=2),2).sort((a,b)=>a.i-b.i);
+  const used=new Set(about.map(o=>o.i)),hooks=[],seen={};
+  for(const o of best(rest.filter(o=>!used.has(o.i)).map(o=>({...o,p:pts(o.x,HOOK)-(DRY.test(o.x)?3:0)-(/version|cover/i.test(o.head)?1:0)})),40)){
+    if((seen[o.head]||0)>=2)continue;seen[o.head]=(seen[o.head]||0)+1;hooks.push(o);if(hooks.length===3)break}
+  return{intro:intro.map(o=>o.x),about:about.map(o=>o.x),hooks:hooks.map(o=>o.x)};
+}
+const MUSIC=/band|singer|musician|rapper|duo\b|trio\b|group|songwriter|\bDJ\b|disc jockey|producer|orchestra|composer|sänger|musiker|liedermacher|musikgruppe|komponist/i;
+async function findSong(lang,c){
+  const lead=leadOf(c.artist),t=plain(c.title),names=[who(c.artist),who(lead)];
+  const pages=await wiki(lang,{generator:'search',gsrlimit:8,gsrsearch:`${c.title} ${lead} ${lang==='de'?'Lied':'song'}`,prop:'description|extracts|info',exintro:1,exlimit:'max'});
+  const maybe=pages.filter(p=>{
+    const b=plain(bare(p.title)),d=p.description||'';
+    return(b===t||plain(p.title)===t||(Math.min(b.length,t.length)>7&&(b.includes(t)||t.includes(b))))&&!/disambiguation|begriffsklärung|\balbum\b|musical|\bfilm\b/i.test(d)&&/song|single|\blied\b|instrumental|composition|track/i.test(d+' '+p.title.slice(bare(p.title).length)+' '+p.extract.slice(0,220));
+  });
+  const hit=x=>names.some(n=>n&&plain(x).includes(n));
+  const sure=maybe.find(p=>hit((p.description||'')+p.extract));
+  for(const p of sure?[sure]:maybe.slice(0,2)){
+    const [full]=await wiki(lang,{pageids:p.pageid,prop:'extracts',exsectionformat:'wiki'});
+    if(full&&(sure||hit(full.extract)))return{url:p.fullurl,page:p.title,...pickFacts(full.extract,lang)};
+  }
+  return null;
+}
+async function findArtist(lang,c){
+  const names=[...new Set([c.artist,leadOf(c.artist)])],kinds=lang==='de'?['',' (Band)',' (Sänger)',' (Sängerin)',' (Musiker)',' (Rapper)']:['',' (band)',' (singer)',' (musician)',' (rapper)',' (group)'];
+  const pages=await wiki(lang,{titles:names.flatMap(n=>kinds.map(k=>n.replace(/\|/g,' ')+k)).join('|'),prop:'description|extracts|info|pageimages',exintro:1,exlimit:'max',pithumbsize:240});
+  const ok=pages.filter(p=>MUSIC.test(p.description||'')||(!p.description&&MUSIC.test(p.extract.slice(0,200))));
+  const p=names.map(n=>ok.find(p=>who(bare(p.title))===who(n))).find(Boolean)||ok[0];
+  if(!p)return null;
+  const all=sentences(p.extract,lang),first=all.slice(0,2);
+  const known=best(all.slice(2).map((x,i)=>({x,i,p:pts(x,[[/\b(best known|known for|known as|famous|bekannt|signature|hits? (include|such)|berühmt)\b/i,4],[/\b(best-selling|most successful|erfolgreichst\w*|sold (over|more)|Hall of Fame|Millionen|million)\b/i,3],[/\b(Grammy|number[- ]one|Nummer-eins|Award)\b/i,2]])})),1).map(o=>o.x);
+  return{url:p.fullurl,page:p.title,text:[...first,...known],pic:/^https:\/\/[\w.]*wikimedia\.org\//.test(p.thumbnail?.source||'')?p.thumbnail.source:''};
+}
+function story(c){
+  const k=keyOf(c);if(stories[k])return Promise.resolve(stories[k]);
+  return pending[k]??=(async()=>{
+    let lang='en',song=await findSong('en',c);
+    if(!song){song=await findSong('de',c);if(song)lang='de'}
+    const artist=await findArtist(lang,c)||await findArtist(lang==='en'?'de':'en',c),st={song,artist};
+    if(song){stories[k]=st;const ks=Object.keys(stories);if(ks.length>300)delete stories[ks[0]];store(KEY+'-stories',JSON.stringify(stories))}
+    return st;
+  })().catch(e=>{delete pending[k];throw e});
+}
+function showStory(el,c){
+  const k=keyOf(c);if(el.dataset.k===k)return;el.dataset.k=k;
+  const list=a=>a.map(x=>`<li>${esc(x)}</li>`).join(''),note=`<label for="${el.id}-note">Your own memory hook</label><input id="${el.id}-note" maxlength="140" placeholder="Who or what does it remind you of?" value="${esc(notes[k]||'')}">`;
+  const link=o=>`<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.page)}</a>`;
+  const put=h=>{if(el.dataset.k!==k)return;el.innerHTML=h;const n=$(el.id+'-note');if(n)n.oninput=()=>{if(n.value.trim())notes[k]=n.value.trim();else delete notes[k];store(KEY+'-notes',JSON.stringify(notes))}};
+  put('<p>Looking up the story behind this song</p>');
+  story(c).then(({song:s,artist:a})=>put(
+    (s?`<h3>The song</h3><p>${esc(s.intro.join(' '))}</p>${s.about.length?`<h3>What it's about</h3><p>${esc(s.about.join(' '))}</p>`:''}${s.hooks.length?`<h3>Worth remembering</h3><ul>${list(s.hooks)}</ul>`:''}`:`<p>Wikipedia has no article on this song that I could match.</p>`)+
+    (a?`<h3>The artist</h3>${a.pic?`<img class="pic" src="${esc(a.pic)}" alt="${esc(a.page)}" onerror="this.remove()">`:''}<p>${esc(a.text.join(' '))}</p>`:'')+note+
+    (s||a?`<p class="src">Excerpts from Wikipedia (CC BY-SA): ${[s,a].filter(Boolean).map(link).join(', ')}</p>`:'')
+  )).catch(()=>{put('<p>The story couldn\'t be loaded. Check your connection.</p><button data-retry>Try again</button>');const b=el.querySelector('[data-retry]');if(b)b.onclick=()=>{el.dataset.k='';showStory(el,c)}});
+}
+function openStory(c){$('stH').textContent=c.title;$('stBody').dataset.k='';showStory($('stBody'),c);$('dStory').showModal();$('dStory').scrollTop=0}
 
 /* ---------- recording ---------- */
 function wav(f32,rate){
@@ -265,13 +375,18 @@ function stage(){
   }
   return`<button id="rec"><b>Record</b></button>${msg?`<p class="err">${esc(msg)}</p>`:`<p class="dim">${token?'When a song comes on, tap Record and hold the phone near the radio.':'Tap Record to set up song recognition.'}</p>`}${lastClip?'<button class="link" data-a="again">Send recording again</button>':''}<button class="link" data-a="manual">Type the song in instead</button>`;
 }
+const opener=c=>`<button class="open" data-open="${c.id}">${esc(c.title)}<small>${esc(c.artist)}</small>${notes[keyOf(c)]?`<em>${esc(notes[keyOf(c)])}</em>`:''}</button>`;
 function draw(){
   save();drawDial();$('stage').innerHTML=stage();
   const pick=S.cur&&!S.shown&&phase==='idle',a=all(),gap=i=>pick?`<li><button class="gap" data-gap="${i}" aria-pressed="${S.gap===i}">${S.gap===i?'Your spot':'Place it here'}</button></li>`:'';
-  $('line').innerHTML=a.map((c,i)=>gap(i)+(c.start?`<li class="card first"><strong>${c.year}</strong><div>Starting year</div></li>`:`<li class="card ${c.id===newId?'new':''}" id="c${c.id}"><strong>${c.year}</strong><div>${esc(c.title)}<small>${esc(c.artist)}</small></div><button data-del="${c.id}" aria-label="Remove ${esc(c.title)}">×</button></li>`)).join('')+gap(a.length);
+  $('line').innerHTML=a.map((c,i)=>gap(i)+(c.start?`<li class="card first"><strong>${c.year}</strong><div>Starting year</div></li>`:`<li class="card ${c.id===newId?'new':''}" id="c${c.id}"><strong>${c.year}</strong>${opener(c)}<button data-del="${c.id}" aria-label="Remove ${esc(c.title)}">×</button></li>`)).join('')+gap(a.length);
   $('score').textContent=`${S.cards.length} right, ${S.missed.length} wrong`;
   $('missBox').hidden=!S.missed.length;$('missSum').textContent=`Songs you missed (${S.missed.length})`;
-  $('miss').innerHTML=S.missed.map(c=>`<li class="card"><strong>${c.year||'?'}</strong><div>${esc(c.title)}<small>${esc(c.artist)}</small></div></li>`).join('');
+  $('miss').innerHTML=S.missed.map(c=>`<li class="card"><strong>${c.year||'?'}</strong>${opener(c)}</li>`).join('');
+  $('tip').hidden=!S.cards.length||pick;
+  const el=$('story'),on=!!(S.cur&&S.shown);el.hidden=!on;
+  if(on)showStory(el,S.cur);else el.dataset.k='';
+  if(S.cur)story(S.cur).catch(()=>{}); // load early, so it's ready at the reveal
 }
 function toast(t,before){undo=before;$('tMsg').textContent=t;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,7000)}
 function openSet(){$('token').value=token;$('dSet').showModal()}
@@ -297,10 +412,14 @@ $('stage').onclick=e=>{
 };
 $('line').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.open)return openStory(S.cards.find(c=>c.id==b.dataset.open));
   if(b.dataset.gap){const g=+b.dataset.gap;S.gap=S.gap===g?null:g}
   else{const s=JSON.stringify(S);S.cards=S.cards.filter(c=>c.id!=b.dataset.del);S.gap=null;toast('Card removed',s)}
   draw();
 };
+$('miss').onclick=e=>{const b=e.target.closest('[data-open]');if(b)openStory(S.missed.find(c=>c.id==b.dataset.open))};
+$('stX').onclick=()=>$('dStory').close();
+$('dStory').onclose=()=>{if(phase==='idle')draw()};
 $('tUndo').onclick=()=>{if(phase==='idle'&&undo){S=JSON.parse(undo);undo=null;newId=null;draw()}$('toast').hidden=true};
 $('bSet').onclick=openSet;
 $('bNew').onclick=()=>{if(phase==='idle'){$('fNew').reset();$('dNew').showModal()}};
